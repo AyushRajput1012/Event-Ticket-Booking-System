@@ -1,0 +1,19 @@
+# Dependencies & builds
+node_modules/
+dist/
+build/
+coverage/
+
+# Secrets - never commit
+.env
+.env.test
+.env.*.local
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.log
+
