@@ -33,3 +33,10 @@ export function createApp(): Express {
 
   return app;
 }
+
+/**
+ * Ready-made app instance. Vercel detects `src/app.ts` and serves its default
+ * export as a serverless function (locally, `server.ts` calls listen instead).
+ */
+const app = createApp();
+export default app;
