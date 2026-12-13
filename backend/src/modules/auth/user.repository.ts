@@ -13,3 +13,7 @@ export async function createUser(data: NewUserRow): Promise<UserRow> {
   if (!user) throw new Error('Failed to create user');
   return user;
 }
+
+export async function updateUserPasswordHash(id: string, passwordHash: string): Promise<void> {
+  await db.update(users).set({ passwordHash }).where(eq(users.id, id));
+}

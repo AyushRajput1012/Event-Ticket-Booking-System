@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { AuthShell } from '../components/AuthShell';
+import { DemoCredentials } from '../components/DemoCredentials';
 import { useAuth } from '../context/AuthContext';
 import { getErrorMessage } from '../lib/apiClient';
 
@@ -40,6 +41,13 @@ export function LoginPage() {
         </>
       }
     >
+      <DemoCredentials
+        onUse={(demo) => {
+          setEmail(demo.email);
+          setPassword(demo.password);
+          setError(null);
+        }}
+      />
       <form onSubmit={onSubmit} className="space-y-4">
         <div>
           <label htmlFor="login-email" className="field-label">

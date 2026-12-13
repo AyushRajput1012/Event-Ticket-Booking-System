@@ -16,7 +16,12 @@ async function main(): Promise<void> {
 
   if (email && password) {
     const result = await seedAdmin({ name: process.env.ADMIN_NAME || 'Admin', email, password });
-    console.log(result === 'created' ? `Created admin ${email}.` : `Admin ${email} already exists.`);
+    const messages = {
+      created: `Created admin ${email}.`,
+      updated: `Updated the password of admin ${email}.`,
+      exists: `Admin ${email} already exists.`,
+    };
+    console.log(messages[result]);
   } else {
     console.warn('ADMIN_EMAIL / ADMIN_PASSWORD not set - skipping admin seed.');
   }

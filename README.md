@@ -138,6 +138,10 @@ For a deployed API, set `VITE_API_URL` (see `frontend/.env.example`).
 - **Admin:** the `ADMIN_EMAIL` / `ADMIN_PASSWORD` from `backend/.env`
 - **User:** register a new account. Self-registration always creates a regular user.
 
+**Demo admin box for reviewers:** set `VITE_DEMO_ADMIN_EMAIL` and `VITE_DEMO_ADMIN_PASSWORD` in
+`frontend/.env` (matching the backend admin). The login page then shows the demo admin credentials with a
+one-click "Fill in admin login" button. Leave them empty to hide the box.
+
 ## API reference
 
 Full contract: **[docs/API.md](docs/API.md)**. All endpoints except auth need `Authorization: Bearer <token>`.

@@ -2,8 +2,8 @@
  * Seed data and idempotent seeding functions (used by `npm run db:seed` and tests).
  * Sample event dates are relative to "now" so the demo always has upcoming events.
  */
-import { hashPassword } from '../lib/password.js';
-import { createUser, findUserByEmail } from '../modules/auth/user.repository.js';
+import { hashPassword, verifyPassword } from '../lib/password.js';
+import { createUser, findUserByEmail, updateUserPasswordHash } from '../modules/auth/user.repository.js';
 import { findEventByCode, insertEvent } from '../modules/events/event.repository.js';
 import type { EventCategory } from './schema.js';
 
@@ -43,11 +43,25 @@ function istDate(days: number, timeIST: string, now = new Date()): Date {
   return date;
 }
 
-export async function seedAdmin(admin: { name: string; email: string; password: string }): Promise<'created' | 'exists'> {
+/**
+ * Creates the admin account, or - if it already exists - makes sure its password
+ * matches the one configured in the environment (so changing ADMIN_PASSWORD and
+ * re-running the seed rotates the password).
+ */
+export async function seedAdmin(
+  admin: { name: string; email: string; password: string },
+): Promise<'created' | 'updated' | 'exists'> {
   const email = admin.email.trim().toLowerCase();
-  if (await findUserByEmail(email)) return 'exists';
-  await createUser({ name: admin.name, email, passwordHash: await hashPassword(admin.password), role: 'ADMIN' });
-  return 'created';
+  const existing = await findUserByEmail(email);
+
+  if (!existing) {
+    await createUser({ name: admin.name, email, passwordHash: await hashPassword(admin.password), role: 'ADMIN' });
+    return 'created';
+  }
+  if (await verifyPassword(admin.password, existing.passwordHash)) return 'exists';
+
+  await updateUserPasswordHash(existing.id, await hashPassword(admin.password));
+  return 'updated';
 }
 
 /** Inserts sample events whose code isn't taken yet. Returns how many were added. */
