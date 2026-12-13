@@ -2,7 +2,7 @@ import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { Route } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { regularUser } from '../test/fixtures';
 import { renderWithProviders } from '../test/render';
 import { api, server } from '../test/server';
@@ -48,4 +48,32 @@ describe('<LoginPage />', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Invalid email or password');
     expect(screen.queryByText('Home page')).not.toBeInTheDocument();
   });
+
+  describe('demo admin credentials', () => {
+    afterEach(() => vi.unstubAllEnvs());
+
+    it('shows the demo admin login and fills the form with one click', async () => {
+      vi.stubEnv('VITE_DEMO_ADMIN_EMAIL', 'admin@example.com');
+      vi.stubEnv('VITE_DEMO_ADMIN_PASSWORD', 'Demo@12345');
+      renderWithProviders(<LoginPage />, { route: '/login', path: '/login', extraRoutes: home });
+
+      const box = screen.getByRole('region', { name: /demo admin account/i });
+      expect(box).toHaveTextContent('admin@example.com');
+      expect(box).toHaveTextContent('Demo@12345');
+
+      await userEvent.click(screen.getByRole('button', { name: /fill in admin login/i }));
+
+      expect(screen.getByLabelText(/email/i)).toHaveValue('admin@example.com');
+      expect(screen.getByLabelText(/password/i)).toHaveValue('Demo@12345');
+    });
+
+    it('is hidden when no demo credentials are configured', () => {
+      vi.stubEnv('VITE_DEMO_ADMIN_EMAIL', '');
+      vi.stubEnv('VITE_DEMO_ADMIN_PASSWORD', '');
+      renderWithProviders(<LoginPage />, { route: '/login', path: '/login', extraRoutes: home });
+
+      expect(screen.queryByRole('region', { name: /demo admin account/i })).not.toBeInTheDocument();
+    });
+  });
 });
+

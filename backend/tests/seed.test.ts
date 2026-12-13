@@ -22,9 +22,21 @@ describe('seedAdmin', () => {
     expect(res.body.user.role).toBe('ADMIN');
   });
 
-  it('does nothing when the admin already exists', async () => {
+  it('does nothing when the admin already exists with the same password', async () => {
     await seedAdmin(admin);
     expect(await seedAdmin(admin)).toBe('exists');
+  });
+
+  it('updates the admin password when it changed in the environment', async () => {
+    await seedAdmin(admin);
+
+    expect(await seedAdmin({ ...admin, password: 'adminMe@123' })).toBe('updated');
+
+    const oldLogin = await request(app).post('/api/auth/login').send({ email: admin.email, password: admin.password });
+    const newLogin = await request(app).post('/api/auth/login').send({ email: admin.email, password: 'adminMe@123' });
+    expect(oldLogin.status).toBe(401);
+    expect(newLogin.status).toBe(200);
+    expect(newLogin.body.user.role).toBe('ADMIN');
   });
 });
 
