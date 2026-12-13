@@ -101,4 +101,48 @@ describe('<AdminPage />', () => {
     expect(await within(row).findByText('60')).toBeInTheDocument();
     expect(calls).toContainEqual({ method: 'POST', path: `/events/${event.id}/add-seats`, body: { seats: 50 } });
   });
+
+  it('edits an event and shows the server error for a duplicate code', async () => {
+    const event = makeEvent({ name: 'Jazz Night', code: 'JAZZ-01' });
+    let events = [event];
+    const updates: unknown[] = [];
+    server.use(
+      http.get(api('/events'), () => HttpResponse.json(events)),
+      http.put(api('/events/:id'), async ({ request }) => {
+        const body = (await request.json()) as Partial<EventItem>;
+        updates.push(body);
+        if (body.code === 'TAKEN') {
+          return HttpResponse.json(
+            { error: { code: 'DUPLICATE_EVENT_CODE', message: 'An event with code "TAKEN" already exists' } },
+            { status: 409 },
+          );
+        }
+        events = [{ ...event, ...body }];
+        return HttpResponse.json(events[0]);
+      }),
+    );
+    renderWithProviders(<AdminPage />, { user: adminUser });
+
+    await userEvent.click(await screen.findByRole('button', { name: /edit jazz night/i }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).queryByLabelText(/seats available/i)).not.toBeInTheDocument();
+
+    const code = within(dialog).getByLabelText(/event code/i);
+    await userEvent.clear(code);
+    await userEvent.type(code, 'TAKEN');
+    await userEvent.click(within(dialog).getByRole('button', { name: /save changes/i }));
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('already exists');
+
+    await userEvent.clear(code);
+    await userEvent.type(code, 'JAZZ-01');
+    const name = within(dialog).getByLabelText(/event name/i);
+    await userEvent.clear(name);
+    await userEvent.type(name, 'Jazz Night Live');
+    await userEvent.click(within(dialog).getByRole('button', { name: /save changes/i }));
+
+    expect(await screen.findByRole('row', { name: /jazz night live/i })).toBeInTheDocument();
+    expect(updates.at(-1)).toMatchObject({ code: 'JAZZ-01', name: 'Jazz Night Live' });
+    expect(updates.at(-1)).not.toHaveProperty('seatsAvailable');
+  });
 });
+

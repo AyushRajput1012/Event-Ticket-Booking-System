@@ -64,4 +64,41 @@ describe('<EventsPage />', () => {
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText('Jazz Night')).toBeInTheDocument();
   });
+
+  it('applies venue and price filters from the Filters panel, and clears them', async () => {
+    const searches: URLSearchParams[] = [];
+    server.use(
+      http.get(api('/events'), () => HttpResponse.json([makeEvent({ name: 'Everything' })])),
+      http.get(api('/events/search'), ({ request }) => {
+        searches.push(new URL(request.url).searchParams);
+        return HttpResponse.json([makeEvent({ name: 'Cheap Mumbai Show' })]);
+      }),
+    );
+    renderWithProviders(<EventsPage />, { user: regularUser });
+    await screen.findByRole('heading', { name: 'Everything' });
+
+    await userEvent.click(screen.getByRole('button', { name: /filters/i }));
+    await userEvent.type(screen.getByLabelText(/venue/i), 'Mumbai');
+    await userEvent.type(screen.getByLabelText(/max price/i), '500');
+
+    expect(await screen.findByRole('heading', { name: 'Cheap Mumbai Show' })).toBeInTheDocument();
+    expect(searches.at(-1)?.get('venue')).toBe('Mumbai');
+    expect(searches.at(-1)?.get('maxPrice')).toBe('500');
+
+    await userEvent.click(screen.getByRole('button', { name: /clear filters/i }));
+    expect(await screen.findByRole('heading', { name: 'Everything' })).toBeInTheDocument();
+  });
+
+  it('shows an error with a retry button when the API fails', async () => {
+    server.use(
+      http.get(api('/events'), () =>
+        HttpResponse.json({ error: { code: 'INTERNAL_ERROR', message: 'Something went wrong' } }, { status: 500 }),
+      ),
+    );
+    renderWithProviders(<EventsPage />, { user: regularUser });
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong');
+    expect(screen.getByRole('button', { name: /try again/i })).toBeInTheDocument();
+  });
 });
+
