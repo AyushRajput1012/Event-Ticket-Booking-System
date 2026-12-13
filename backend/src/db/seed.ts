@@ -1,31 +1,30 @@
 /**
- * Seeds the database with the initial admin account.
- * Usage: npm run db:seed   (reads ADMIN_NAME / ADMIN_EMAIL / ADMIN_PASSWORD)
+ * Seeds the database: the admin account (from ADMIN_* env variables) and,
+ * with --sample, a set of demo events.
+ *
+ *   npm run db:seed            -> admin only
+ *   npm run db:seed:sample     -> admin + sample events
+ *
  * Safe to run repeatedly: existing records are left untouched.
  */
 import { pool } from './client.js';
-import { hashPassword } from '../lib/password.js';
-import { createUser, findUserByEmail } from '../modules/auth/user.repository.js';
-
-async function seedAdmin(): Promise<void> {
-  const name = process.env.ADMIN_NAME || 'Admin';
-  const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
-  const password = process.env.ADMIN_PASSWORD;
-
-  if (!email || !password) {
-    console.warn('ADMIN_EMAIL / ADMIN_PASSWORD not set - skipping admin seed.');
-    return;
-  }
-  if (await findUserByEmail(email)) {
-    console.log(`Admin ${email} already exists.`);
-    return;
-  }
-  await createUser({ name, email, passwordHash: await hashPassword(password), role: 'ADMIN' });
-  console.log(`Created admin ${email}.`);
-}
+import { seedAdmin, seedSampleEvents } from './seedData.js';
 
 async function main(): Promise<void> {
-  await seedAdmin();
+  const email = process.env.ADMIN_EMAIL;
+  const password = process.env.ADMIN_PASSWORD;
+
+  if (email && password) {
+    const result = await seedAdmin({ name: process.env.ADMIN_NAME || 'Admin', email, password });
+    console.log(result === 'created' ? `Created admin ${email}.` : `Admin ${email} already exists.`);
+  } else {
+    console.warn('ADMIN_EMAIL / ADMIN_PASSWORD not set - skipping admin seed.');
+  }
+
+  if (process.argv.includes('--sample')) {
+    const created = await seedSampleEvents();
+    console.log(`Added ${created} sample event(s).`);
+  }
 }
 
 main()
