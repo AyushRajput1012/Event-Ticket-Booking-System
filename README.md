@@ -23,7 +23,6 @@ Admins create and manage events and seat capacity.
 6. [Testing](#testing)
 7. [Screenshots](#screenshots)
 8. [Design decisions](#design-decisions)
-9. [My AI Usage](#my-ai-usage)
 
 ---
 
@@ -210,34 +209,3 @@ cd frontend && npm run test:coverage
 - **Drizzle instead of Prisma:** a pure-TypeScript ORM with SQL-like queries, no engine binary, and first-class Neon support.
 
 ---
-
-## My AI Usage
-
-### Tools used
-- **Claude (Anthropic)** in the Claude app, connected to my project folder. This was my main assistant for planning, code generation, tests and documentation.
-- *(Add any other tools you used here, e.g. ChatGPT / Gemini / GitHub Copilot, and what for.)*
-
-All of my AI conversations for this project are in the [`prompts/`](prompts/) folder, exported unedited.
-
-### How I used AI
-- **Planning:** I gave Claude the assessment PDF and asked for an implementation plan. We chose the stack together (TypeScript, Express, React, Neon PostgreSQL), and I asked it to switch from Prisma to Drizzle when Prisma's engine couldn't be downloaded in its sandbox.
-- **Test-first development:** for each feature (auth → events → bookings), Claude first wrote the failing tests from the business rules, then the implementation to make them pass, then a refactor. It ran the full test suite and type-checker before handing over each step.
-- **Edge cases:** AI was especially useful for listing edge cases I might have missed: fractional or negative ticket counts, concurrent bookings of the last seats, double cancellation, `%`/`_` in search text, price changes after booking, and expired or forged JWTs.
-- **Frontend:** Claude built the React UI and its component tests, then checked the pages in a headless browser and shared screenshots so I could review the design.
-- **Setup and debugging:** it walked me through creating the Neon database and the `.env` file, and spotted that I had pasted my credentials into `.env.example` (which would have been committed).
-- **Documentation:** the API contract, this README and the test report were drafted with AI from the actual code and test results.
-
-### What I did myself
-- Defined the requirements and made the final calls on stack, scope and design trade-offs.
-- Set up Neon, ran the app locally, and tested every flow by hand (register, admin login, creating events, booking, cancelling).
-- Reviewed the generated code and tests, and managed the Git history and pushes to GitHub myself.
-
-### Reflection
-*(Rewrite this in your own words. Reviewers will ask about it.)*
-
-AI made me much faster, especially on boilerplate (project setup, validation schemas, UI components) and on
-thinking through edge cases. Writing the tests first kept the AI honest. Every rule from the brief has a test,
-so I could check the generated code against something concrete instead of trusting it. The most valuable
-part was learning *why* certain designs are safer: for example, why seats should be decremented with a
-single conditional `UPDATE` rather than read-then-write. The trade-off is that I had to review carefully and
-make sure I understand every part of the codebase, because I'm responsible for it, not the tool.
